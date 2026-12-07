@@ -50,5 +50,8 @@ const ExamSchema = new Schema<IExam>(
   { timestamps: true }
 );
 
+ExamSchema.index({ createdAt: -1 });
+ExamSchema.index({ subject: 1, studentId: 1 });
+
 export const Exam: Model<IExam> = mongoose.models.Exam || mongoose.model<IExam>("Exam", ExamSchema);
 export default Exam;

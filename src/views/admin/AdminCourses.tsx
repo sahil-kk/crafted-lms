@@ -68,6 +68,7 @@ const AdminCourses = ({ viewerRole = "admin" as AppRole }) => {
   const [materialTitle, setMaterialTitle] = useState("");
   const [materialFile, setMaterialFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -142,13 +143,16 @@ const AdminCourses = ({ viewerRole = "admin" as AppRole }) => {
       return;
     }
     setIsUploading(true);
+    setUploadProgress(0);
     try {
       const formData = new FormData();
       formData.append("file", materialFile);
       formData.append("title", materialTitle.trim());
       formData.append("type", activeTab === "notes" ? "note" : "assignment");
 
-      await uploadMaterial(activeCourse.id, activeChapterId, formData);
+      await uploadMaterial(activeCourse.id, activeChapterId, formData, (pct) => {
+        setUploadProgress(pct);
+      });
       toast.success(`${activeTab === "notes" ? "Note" : "Assignment"} uploaded successfully`);
       setMaterialTitle("");
       setMaterialFile(null);
@@ -159,6 +163,7 @@ const AdminCourses = ({ viewerRole = "admin" as AppRole }) => {
       toast.error(err.message || "Failed to upload file");
     } finally {
       setIsUploading(false);
+      setUploadProgress(null);
     }
   };
 
@@ -560,11 +565,26 @@ const AdminCourses = ({ viewerRole = "admin" as AppRole }) => {
                       className="mt-1 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-orange-50 file:text-[#f97316] hover:file:bg-orange-100 cursor-pointer"
                     />
                   </div>
+                  {isUploading && uploadProgress !== null && (
+                    <div className="space-y-1">
+                      <div className="w-full h-2 rounded-full bg-orange-100 overflow-hidden">
+                        <div
+                          className="h-full bg-[#f97316] transition-all duration-150"
+                          style={{ width: `${uploadProgress}%` }}
+                        />
+                      </div>
+                      <p className="text-[11px] text-muted-foreground text-right font-medium">
+                        {uploadProgress < 100 ? `Uploading ${uploadProgress}%` : "Saving..."}
+                      </p>
+                    </div>
+                  )}
                   <Button type="submit" variant="hero" className="w-full" disabled={isUploading}>
                     {isUploading ? (
                       <span className="flex items-center gap-2">
                         <span className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        Uploading...
+                        {uploadProgress !== null && uploadProgress < 100
+                          ? `Uploading (${uploadProgress}%)...`
+                          : "Finalizing..."}
                       </span>
                     ) : (
                       <>

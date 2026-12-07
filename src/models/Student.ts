@@ -45,5 +45,8 @@ const StudentSchema = new Schema<IStudent>(
   { timestamps: true }
 );
 
+StudentSchema.index({ studentId: 1 });
+StudentSchema.index({ createdAt: -1 });
+
 export const Student: Model<IStudent> = mongoose.models.Student || mongoose.model<IStudent>("Student", StudentSchema);
 export default Student;

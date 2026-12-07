@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { requireAuth, escapeRegex } from "@/lib/auth";
-import { getTeacherScope, syncMentorAssignments } from "@/lib/mentorSync";
+import { getTeacherScope } from "@/lib/mentorSync";
 import { Student } from "@/models/Student";
 import { User } from "@/models/User";
 import { Course } from "@/models/Course";
@@ -38,51 +38,24 @@ export async function GET(req: NextRequest) {
     await connectDB();
 
     const isAdmin = user.role === "admin";
-    let paymentsPromise: Promise<any>;
-    if (isAdmin) {
-      paymentsPromise = Payment.find().sort({ dueDate: -1 }).lean();
-    } else if (user.role === "student") {
-      paymentsPromise = (async () => {
-        const studentIds: string[] = [user.id, user.studentId].filter((id): id is string => Boolean(id));
-        try {
-          const studentDoc = await Student.findOne({
-            $or: [{ _id: user.id }, { studentId: user.studentId || user.id }],
-          }).lean();
-          if (studentDoc) {
-            if (studentDoc._id) studentIds.push(studentDoc._id.toString());
-            if (studentDoc.studentId) studentIds.push(studentDoc.studentId);
-          }
-        } catch {}
-        return Payment.find({ studentId: { $in: Array.from(new Set(studentIds)) } }).sort({ dueDate: -1 }).lean();
-      })();
-    } else if (user.role === "parent") {
-      paymentsPromise = (async () => {
-        const studentIds: string[] = [];
-        if (user.studentId) studentIds.push(String(user.studentId));
-        const parentUser = await User.findById(user.id);
-        if (parentUser?.linkedStudentId) {
-          studentIds.push(parentUser.linkedStudentId.toString());
-          const linkedStudent = await Student.findById(parentUser.linkedStudentId);
-          if (linkedStudent) {
-            if (linkedStudent.studentId) studentIds.push(linkedStudent.studentId);
-            if (linkedStudent._id) studentIds.push(linkedStudent._id.toString());
-          }
-        }
-        return Payment.find({ studentId: { $in: Array.from(new Set(studentIds)) } }).sort({ dueDate: -1 }).lean();
-      })();
-    } else {
-      paymentsPromise = Promise.resolve([]);
-    }
-
-    await syncMentorAssignments();
-
     let studentQuery: any = {};
     let examQuery: any = {};
     let resultQuery: any = {};
     let courseQuery: any = {};
     let announcementQuery: any = {};
+    let parentsPromise: Promise<any> = Promise.resolve([]);
+    let paymentsPromise: Promise<any> = Promise.resolve([]);
+    let rateCardsPromise: Promise<any> = Promise.resolve([]);
 
-    if (user.role === "teacher") {
+    if (isAdmin) {
+      parentsPromise = User.find({ role: "parent" })
+        .populate("linkedStudentId")
+        .select("-password")
+        .sort({ createdAt: -1 })
+        .lean();
+      paymentsPromise = Payment.find().sort({ dueDate: -1 }).lean();
+      rateCardsPromise = RateCard.find({ effectiveTo: null }).lean();
+    } else if (user.role === "teacher") {
       const scope = await getTeacherScope(user.id);
       const subjectRegex = new RegExp(`^${escapeRegex(scope.subject)}$`, "i");
 
@@ -124,8 +97,9 @@ export async function GET(req: NextRequest) {
       };
     } else if (user.role === "student") {
       const studentIds = [user.id, user.studentId].filter((id): id is string => Boolean(id));
+      let studentDoc: any = null;
       try {
-        const studentDoc = await Student.findOne({
+        studentDoc = await Student.findOne({
           $or: [{ _id: user.id }, { studentId: user.studentId || user.id }],
         }).lean();
         if (studentDoc) {
@@ -134,6 +108,14 @@ export async function GET(req: NextRequest) {
         }
       } catch {}
       const uniqueStudentIds = Array.from(new Set(studentIds));
+      if (studentDoc?._id) {
+        studentQuery = { _id: studentDoc._id };
+      } else {
+        studentQuery = { studentId: { $in: uniqueStudentIds } };
+      }
+      paymentsPromise = Payment.find({ studentId: { $in: uniqueStudentIds } })
+        .sort({ dueDate: -1 })
+        .lean();
       resultQuery = { studentId: { $in: uniqueStudentIds } };
       announcementQuery = {
         $or: [
@@ -148,11 +130,13 @@ export async function GET(req: NextRequest) {
     } else if (user.role === "parent") {
       const studentIds: string[] = [];
       if (user.studentId) studentIds.push(String(user.studentId));
+      let linkedStudentIdObj: any = null;
       try {
-        const parentUser = await User.findById(user.id);
+        const parentUser = await User.findById(user.id).select("linkedStudentId").lean();
         if (parentUser?.linkedStudentId) {
+          linkedStudentIdObj = parentUser.linkedStudentId;
           studentIds.push(parentUser.linkedStudentId.toString());
-          const linkedStudent = await Student.findById(parentUser.linkedStudentId);
+          const linkedStudent = await Student.findById(parentUser.linkedStudentId).select("studentId").lean();
           if (linkedStudent) {
             if (linkedStudent.studentId) studentIds.push(linkedStudent.studentId);
             if (linkedStudent._id) studentIds.push(linkedStudent._id.toString());
@@ -160,6 +144,13 @@ export async function GET(req: NextRequest) {
         }
       } catch {}
       const uniqueStudentIds = Array.from(new Set(studentIds));
+      studentQuery = linkedStudentIdObj
+        ? { _id: linkedStudentIdObj }
+        : { studentId: { $in: uniqueStudentIds } };
+      paymentsPromise = Payment.find({ studentId: { $in: uniqueStudentIds } })
+        .sort({ dueDate: -1 })
+        .lean();
+      resultQuery = { studentId: { $in: uniqueStudentIds } };
       announcementQuery = {
         $or: [
           { is_global: true, studentId: null, studentIds: { $size: 0 } },
@@ -176,7 +167,7 @@ export async function GET(req: NextRequest) {
       await Promise.all([
         Student.find(studentQuery).sort({ createdAt: -1 }).select("-password").lean(),
         User.find({ role: "teacher" }).select("-password").sort({ createdAt: -1 }).lean(),
-        User.find({ role: "parent" }).populate("linkedStudentId").select("-password").sort({ createdAt: -1 }).lean(),
+        parentsPromise,
         Course.find(courseQuery).sort({ classGrade: 1, subject: 1 }).lean(),
         Announcement.find(announcementQuery).sort({ createdAt: -1 }).lean(),
         Exam.find(examQuery).sort({ createdAt: -1 }).lean(),
@@ -184,7 +175,7 @@ export async function GET(req: NextRequest) {
         Result.find(resultQuery).sort({ date: -1 }).lean(),
         Timetable.find().lean(),
         paymentsPromise,
-        RateCard.find({ effectiveTo: null }).lean(),
+        rateCardsPromise,
       ]);
 
     const rateMap = new Map(activeRateCards.map((rc: any) => [rc.teacherId.toString(), rc.ratePerSession]));

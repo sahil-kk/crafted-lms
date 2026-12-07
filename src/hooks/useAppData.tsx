@@ -90,6 +90,7 @@ interface CreateExamInput {
   duration_minutes: number;
   starts_at: string | null;
   course_id: string | null;
+  onProgress?: (percent: number) => void;
 }
 
 interface CreateQuestionInput {
@@ -117,7 +118,7 @@ interface AppDataContextValue extends MockAppState {
   ensureCourse: (classGrade: string, subject: string, studentId?: string | null) => Promise<any>;
   addChapter: (courseId: string, title: string) => Promise<any>;
   deleteChapter: (courseId: string, chapterId: string) => Promise<any>;
-  uploadMaterial: (courseId: string, chapterId: string, payload: FormData) => Promise<any>;
+  uploadMaterial: (courseId: string, chapterId: string, payload: FormData, onProgress?: (percent: number) => void) => Promise<any>;
   deleteMaterial: (courseId: string, chapterId: string, materialId: string, type: "note" | "assignment") => Promise<any>;
   createClass: (input: CreateClassInput) => void;
   deleteClass: (id: string) => void;
@@ -639,14 +640,14 @@ export const AppDataProvider = ({ children }: { children: ReactNode }) => {
       }));
       return res;
     },
-    uploadMaterial: async (courseId, chapterId, payload) => {
+    uploadMaterial: async (courseId, chapterId, payload, onProgress) => {
       const file = payload.get("file") as File | null;
       const title = (payload.get("title") as string) || "";
       const type = (payload.get("type") as string) || "note";
 
       let res: any;
       if (file) {
-        const directFileUrl = await uploadFileDirectToR2(file, "materials");
+        const directFileUrl = await uploadFileDirectToR2(file, "materials", onProgress);
         if (directFileUrl) {
           res = await apiClient<any>(`/courses/${courseId}/chapters/${chapterId}/upload`, {
             method: "POST",
@@ -790,7 +791,7 @@ export const AppDataProvider = ({ children }: { children: ReactNode }) => {
       try {
         let res: any;
         if (input.file) {
-          const directPdfUrl = await uploadFileDirectToR2(input.file, "exams");
+          const directPdfUrl = await uploadFileDirectToR2(input.file, "exams", input.onProgress);
           if (directPdfUrl) {
             res = await apiClient<any>("/exams", {
               method: "POST",

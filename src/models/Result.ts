@@ -25,5 +25,7 @@ const ResultSchema = new Schema<IResult>(
   { timestamps: true }
 );
 
+ResultSchema.index({ studentId: 1, date: -1 });
+
 export const Result: Model<IResult> = mongoose.models.Result || mongoose.model<IResult>("Result", ResultSchema);
 export default Result;

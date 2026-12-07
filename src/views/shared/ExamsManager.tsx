@@ -50,6 +50,7 @@ const ExamsManager = ({ viewerRole }: Props) => {
   const [activeTab, setActiveTab] = useState<ExamTab>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   const currentTeacher = useMemo(() => {
     return users.find((u) => u.id === authUser?.id);
@@ -180,6 +181,7 @@ const ExamsManager = ({ viewerRole }: Props) => {
       return;
     }
     setIsSubmitting(true);
+    if (file) setUploadProgress(0);
     try {
       await createExam({
         title: form.title.trim(),
@@ -190,6 +192,7 @@ const ExamsManager = ({ viewerRole }: Props) => {
         course_id: form.course_id || null,
         studentId: form.studentId || null,
         file,
+        onProgress: (pct) => setUploadProgress(pct),
       });
       toast.success("Exam created successfully.");
       setOpen(false);
@@ -207,6 +210,7 @@ const ExamsManager = ({ viewerRole }: Props) => {
       toast.error(err?.message || "Failed to create exam");
     } finally {
       setIsSubmitting(false);
+      setUploadProgress(null);
     }
   };
 
@@ -311,7 +315,12 @@ const ExamsManager = ({ viewerRole }: Props) => {
               <DialogFooter>
                 <Button type="submit" disabled={isSubmitting} variant="hero">
                   {isSubmitting ? (
-                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Uploading...</>
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      {uploadProgress !== null && uploadProgress < 100
+                        ? `Uploading (${uploadProgress}%)...`
+                        : "Uploading..."}
+                    </>
                   ) : (
                     "Create Exam"
                   )}

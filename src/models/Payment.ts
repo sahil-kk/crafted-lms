@@ -45,5 +45,9 @@ const PaymentSchema = new Schema<IPayment>(
   { timestamps: true }
 );
 
+PaymentSchema.index({ studentId: 1, dueDate: -1 });
+PaymentSchema.index({ dueDate: -1 });
+PaymentSchema.index({ razorpayOrderId: 1 });
+
 export const Payment: Model<IPayment> = mongoose.models.Payment || mongoose.model<IPayment>("Payment", PaymentSchema);
 export default Payment;

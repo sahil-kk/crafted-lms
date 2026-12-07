@@ -55,5 +55,8 @@ const CourseSchema = new Schema<ICourse>(
   { timestamps: true }
 );
 
+CourseSchema.index({ classGrade: 1, subject: 1 });
+CourseSchema.index({ studentId: 1 });
+
 export const Course: Model<ICourse> = mongoose.models.Course || mongoose.model<ICourse>("Course", CourseSchema);
 export default Course;

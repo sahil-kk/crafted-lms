@@ -45,5 +45,9 @@ const UserSchema = new Schema<IUser>(
   { timestamps: true }
 );
 
+UserSchema.index({ role: 1, createdAt: -1 });
+UserSchema.index({ linkedStudentId: 1 });
+UserSchema.index({ studentId: 1 });
+
 export const User: Model<IUser> = mongoose.models.User || mongoose.model<IUser>("User", UserSchema);
 export default User;

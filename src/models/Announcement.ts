@@ -59,6 +59,9 @@ const AnnouncementSchema = new Schema<IAnnouncement>(
   { timestamps: true }
 );
 
+AnnouncementSchema.index({ createdAt: -1 });
+AnnouncementSchema.index({ studentIds: 1 });
+
 export const Announcement: Model<IAnnouncement> =
   mongoose.models.Announcement || mongoose.model<IAnnouncement>("Announcement", AnnouncementSchema);
 export default Announcement;
