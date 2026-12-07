@@ -111,20 +111,20 @@ const AppSidebar = ({ role }: { role: AppRole }) => {
                 key={item.url}
                 href={item.url}
                 className={cn(
-                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-200 group",
+                  "flex items-center gap-3 rounded-full px-3.5 py-2.5 text-sm font-medium transition-all duration-200 group",
                   collapsed && "justify-center px-2",
                   isActive
-                    ? "bg-[#f97316] text-white shadow-md"
-                    : "text-[#f97316]/70 hover:bg-[#f97316]/10 hover:text-[#f97316]"
+                    ? "bg-[#f97316] text-white shadow-sm"
+                    : "text-slate-600 hover:bg-orange-50 hover:text-[#f97316]"
                 )}
               >
                 <item.icon className={cn(
                   "shrink-0 transition-all duration-200",
                   collapsed ? "h-5 w-5" : "h-4 w-4",
-                  isActive ? "text-white" : "text-[#f97316]/70 group-hover:text-[#f97316]"
+                  isActive ? "text-white" : "text-slate-400 group-hover:text-[#f97316]"
                 )} />
                 {!collapsed && (
-                  <span className="tracking-wide uppercase text-xs">
+                  <span className="text-[13px] tracking-tight">
                     {item.title}
                   </span>
                 )}
@@ -133,8 +133,38 @@ const AppSidebar = ({ role }: { role: AppRole }) => {
           })}
         </nav>
 
-        {/* Bottom spacer */}
-        <div className="h-4" />
+        {/* Bottom Empowering card */}
+        {!collapsed ? (
+          <div className="px-3 pb-4 pt-2">
+            <div
+              onClick={role === "student" ? () => router.push("/dashboard/classes") : undefined}
+              className={cn(
+                "relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#fff5eb] to-[#ffe6d3] p-3.5 border border-orange-100 flex items-center justify-between gap-2.5",
+                role === "student" && "cursor-pointer hover:shadow-xs transition-shadow"
+              )}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="h-9 w-9 rounded-xl bg-white/80 flex items-center justify-center text-[#f97316] shrink-0 shadow-xs">
+                  <GraduationCap className="h-4.5 w-4.5" />
+                </div>
+                <div className="text-xs font-semibold text-slate-700 leading-snug">
+                  {role === "admin" ? (
+                    <>Empowering<br />Better Learning</>
+                  ) : (
+                    <>Keep Learning,<br />Keep Growing</>
+                  )}
+                </div>
+              </div>
+              {role === "student" && (
+                <span className="h-6 w-6 rounded-full bg-white/85 flex items-center justify-center text-[#f97316] shrink-0 text-xs font-bold">
+                  →
+                </span>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="h-4" />
+        )}
       </SidebarContent>
     </Sidebar>
   );

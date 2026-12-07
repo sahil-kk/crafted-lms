@@ -10,13 +10,38 @@ import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import {
   FileText, TrendingUp, CalendarDays, Clock, BookOpen,
-  Trophy, Star, ChevronRight, Megaphone, CreditCard
+  Trophy, Star, ChevronRight, Megaphone, CreditCard, ArrowRight, BarChart3
 } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer } from "recharts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 const DAY_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+const WelcomeBooksIllustration = () => (
+  <svg
+    viewBox="0 0 220 140"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className="w-40 sm:w-48 h-auto shrink-0 select-none"
+    aria-hidden="true"
+  >
+    <circle cx="120" cy="74" r="56" fill="#FFE8D6" opacity="0.55" />
+    {/* Sparkles */}
+    <path d="M52 54 L55 61 L62 64 L55 67 L52 74 L49 67 L42 64 L49 61 Z" fill="#FDBA74" />
+    <path d="M180 34 L182 39 L187 41 L182 43 L180 48 L178 43 L173 41 L178 39 Z" fill="#FDBA74" />
+    {/* Stacked Books */}
+    <rect x="64" y="108" width="114" height="16" rx="4" fill="#64748B" />
+    <rect x="69" y="112" width="102" height="8" rx="2" fill="#F8FAFC" />
+    <rect x="70" y="90" width="106" height="16" rx="4" fill="#F97316" />
+    <rect x="75" y="94" width="94" height="8" rx="2" fill="#FFF7ED" />
+    {/* Graduation Cap */}
+    <path d="M84 56 L122 42 L160 56 L122 70 Z" fill="#334155" />
+    <path d="M98 62 V77 C98 81 109 84 122 84 C135 84 146 81 146 77 V62" fill="#475569" />
+    <line x1="154" y1="58" x2="154" y2="78" stroke="#F59E0B" strokeWidth="2.4" strokeLinecap="round" />
+    <circle cx="154" cy="79" r="3" fill="#F59E0B" />
+  </svg>
+);
 
 const StudentDashboard = () => {
   const { user } = useAuth();
@@ -41,6 +66,11 @@ const StudentDashboard = () => {
       )
       : null;
 
+  const bestScore =
+    myResults.length > 0
+      ? Math.max(...myResults.map((r) => Math.round((r.score / (r.maxScore || 100)) * 100)))
+      : null;
+
   const currentStudentId = user?.id || (user as any)?._id || (user as any)?.studentId;
   const myExams = (exams || []).filter((e: any) => {
     if (!e.studentId || e.studentId === "none" || e.studentId === "") return true;
@@ -61,15 +91,7 @@ const StudentDashboard = () => {
     });
 
   const displayName = currentStudent?.full_name || user?.full_name || user?.email?.split("@")[0] || "Student";
-  const profilePhoto = currentStudent?.profilePhoto || user?.profilePhoto || null;
-  const studentId = currentStudent?.studentId || (user as any)?.studentId || currentStudent?.id || user?.id || "------";
   const fullName = displayName;
-  const initials = fullName
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 
   // Latest exam marks for display
   const recentMarks = [...myResults].slice(0, 6);
@@ -98,69 +120,52 @@ const StudentDashboard = () => {
 
   return (
     <DashboardLayout role="student">
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
 
         {/* ── LEFT COLUMN ── */}
-        <div className="xl:col-span-8 flex flex-col gap-4 sm:gap-6 min-w-0">
+        <div className="xl:col-span-8 flex flex-col gap-5 min-w-0">
 
-          {/* Welcome Banner with Photo + Student ID */}
-          <div
-            className="relative overflow-hidden rounded-2xl min-h-[164px] sm:min-h-[190px] px-4 sm:px-6 py-5 sm:py-6"
-            style={{ background: "linear-gradient(120deg, #f97316 0%, #f97316 60%, #f97316 100%)" }}
-          >
-            <div className="absolute inset-0 z-[5] bg-[linear-gradient(to_right,rgba(249,115,22,0.95)_0%,rgba(249,115,22,0.86)_50%,rgba(249,115,22,0.18)_100%)] sm:bg-[linear-gradient(to_right,rgba(249,115,22,0.96)_0%,rgba(249,115,22,0.82)_46%,rgba(249,115,22,0.06)_100%)]" />
+          {/* Welcome Banner */}
+          <Card className="relative overflow-hidden rounded-3xl border border-orange-100 bg-gradient-to-r from-[#fff6ee] via-[#ffefe2] to-[#ffe6d2] px-6 sm:px-8 py-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+            <svg
+              className="absolute -bottom-8 -right-4 w-72 h-36 text-[#ffd8b8]/45 pointer-events-none"
+              viewBox="0 0 300 140"
+              fill="currentColor"
+            >
+              <path d="M40 140 C110 70 190 110 300 30 L300 140 Z" />
+            </svg>
 
-            {/* Left: Avatar + Info — width-capped so image never overlaps */}
-            <div className="relative z-10 flex h-full min-h-[124px] items-center gap-3 sm:gap-5 pr-[112px] sm:pr-[190px] md:pr-[240px] min-w-0">
-              {/* Avatar */}
-              <div className="shrink-0">
-                <div
-                  className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl border-4 border-white/40 shadow-xl flex items-center justify-center text-white font-bold overflow-hidden"
-                  style={{ background: "rgba(255,255,255,0.2)", backdropFilter: "blur(10px)", fontSize: "clamp(18px,5vw,30px)" }}
+            <div className="relative z-10 space-y-2.5 text-center sm:text-left">
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 leading-tight">
+                Welcome back,<br />
+                <span className="text-[#f97316]">{fullName}!</span>
+              </h2>
+              <p className="text-sm text-slate-600">
+                {upcomingExams.length > 0
+                  ? `${upcomingExams.length} upcoming exam${upcomingExams.length > 1 ? "s" : ""} scheduled.`
+                  : "Keep going! You're doing great."}
+              </p>
+              <div className="pt-1">
+                <Button
+                  onClick={() => router.push("/dashboard/classes")}
+                  className="rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white font-semibold px-5 h-9 text-xs sm:text-sm shadow-sm gap-2"
                 >
-                  {profilePhoto ? (
-                    <img src={profilePhoto} alt={fullName} className="h-full w-full object-cover" />
-                  ) : (
-                    initials || "S"
-                  )}
-                </div>
-              </div>
-              {/* Name + ID */}
-              <div className="min-w-0 flex-1 max-w-[440px]">
-                <h2 className="font-display font-bold text-white leading-tight truncate text-[18px] sm:text-2xl lg:text-3xl">
-                  {fullName}
-                </h2>
-                <p className="text-white/85 mt-1 font-medium tracking-wide text-xs sm:text-sm">
-                  ID: <span className="text-white font-bold">{studentId}</span>
-                </p>
-                <p className="text-white/75 mt-1.5 line-clamp-2 text-[11px] sm:text-xs max-w-[28rem]">
-                  {upcomingExams.length > 0
-                    ? `${upcomingExams.length} upcoming exam${upcomingExams.length > 1 ? "s" : ""} scheduled`
-                    : announcements?.[0]?.title || "You're all caught up!"}
-                </p>
+                  View My Courses
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
               </div>
             </div>
 
-            {/* Gradient fade — protects text from image bleed-in */}
-            {/* Decorative illustration — always visible, constrained to right zone */}
-            <div className="absolute right-0 top-0 bottom-0 flex items-end justify-end opacity-95 pointer-events-none select-none z-[4]">
-              <img
-                src="/student_banner.png"
-                alt=""
-                className="h-full max-h-[150px] sm:max-h-[210px] w-[128px] sm:w-[220px] md:w-[270px] object-cover sm:object-contain object-right-bottom drop-shadow-lg"
-              />
+            <div className="relative z-10 flex items-center justify-center">
+              <WelcomeBooksIllustration />
             </div>
-
-            {/* Decorative circles */}
-            <div className="absolute -top-8 -right-8 w-28 sm:w-36 h-28 sm:h-36 rounded-full bg-white/10 pointer-events-none z-[3]" />
-            <div className="absolute -bottom-10 right-20 w-20 sm:w-28 h-20 sm:h-28 rounded-full bg-white/10 pointer-events-none z-[3]" />
-          </div>
+          </Card>
 
           {/* Pending Fee Reminder Banner (if any) */}
           {pendingFees.length > 0 && (
-            <Card className="p-4 bg-gradient-to-r from-orange-500/10 via-orange-500/5 to-transparent border-orange-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
+            <Card className="p-4 rounded-3xl bg-gradient-to-r from-orange-500/10 via-orange-500/5 to-transparent border-orange-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#f97316] text-white flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-2xl bg-[#f97316] text-white flex items-center justify-center shrink-0">
                   <CreditCard className="h-5 w-5" />
                 </div>
                 <div>
@@ -175,7 +180,7 @@ const StudentDashboard = () => {
               <Button
                 variant="hero"
                 size="sm"
-                className="text-xs shrink-0 gap-1.5 w-full sm:w-auto"
+                className="rounded-full text-xs shrink-0 gap-1.5 w-full sm:w-auto"
                 onClick={() => router.push("/dashboard/payments")}
               >
                 Pay Fees Now <ChevronRight className="h-3.5 w-3.5" />
@@ -186,66 +191,72 @@ const StudentDashboard = () => {
           {/* Quick Stats Row */}
           <div className="grid grid-cols-3 gap-3 sm:gap-4">
             {[
-              { label: "Avg Score", value: avgScore !== null ? `${avgScore}%` : "—", icon: Trophy, color: "#f97316" },
-              { label: "Exams", value: myExams.length, icon: FileText, color: "#6366f1" },
-              { label: "Classes", value: myTimetable.length, icon: CalendarDays, color: "#10b981" },
+              { label: "Avg Score", value: avgScore !== null ? `${avgScore}%` : "—", icon: Trophy, bg: "bg-orange-50", color: "text-[#f97316]" },
+              { label: "Exams", value: myExams.length, icon: FileText, bg: "bg-indigo-50", color: "text-indigo-600" },
+              { label: "Classes", value: myTimetable.length, icon: CalendarDays, bg: "bg-emerald-50", color: "text-emerald-600" },
             ].map((stat) => (
-              <Card key={stat.label} className="min-h-[74px] p-3 sm:p-4 shadow-card border-border/60 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2 sm:gap-3 text-center sm:text-left">
-                <div
-                  className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl flex items-center justify-center shrink-0"
-                  style={{ background: `${stat.color}18` }}
-                >
-                  <stat.icon className="h-4 w-4 sm:h-5 sm:w-5" style={{ color: stat.color }} />
+              <Card
+                key={stat.label}
+                className="min-h-[82px] rounded-2xl p-3.5 sm:p-4 bg-white shadow-xs border border-slate-200/80 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-2.5 sm:gap-3.5 text-center sm:text-left"
+              >
+                <div className={`h-11 w-11 rounded-full ${stat.bg} flex items-center justify-center shrink-0`}>
+                  <stat.icon className={`h-5 w-5 ${stat.color}`} />
                 </div>
                 <div className="min-w-0">
-                  <div className="font-bold text-base sm:text-lg text-foreground leading-none truncate">{stat.value}</div>
-                  <div className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 leading-tight">{stat.label}</div>
+                  <div className="font-display font-extrabold text-lg sm:text-xl text-slate-900 leading-none truncate">
+                    {stat.value}
+                  </div>
+                  <div className="text-[11px] sm:text-xs text-slate-500 mt-1 leading-tight">{stat.label}</div>
                 </div>
               </Card>
             ))}
           </div>
 
           {/* Upcoming Exams */}
-          <Card className="shadow-card border-border/60">
-            <div className="flex items-center justify-between gap-3 px-4 sm:px-6 pt-5 pb-4 border-b border-border/60">
-              <h3 className="font-display font-bold text-base sm:text-lg text-foreground">Upcoming Exams</h3>
+          <Card className="rounded-3xl bg-white shadow-xs border border-slate-200/80 overflow-hidden">
+            <div className="flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="h-8 w-8 rounded-xl bg-orange-50 text-[#f97316] flex items-center justify-center">
+                  <CalendarDays className="h-4 w-4" />
+                </div>
+                <h3 className="font-display font-bold text-base text-slate-900">Upcoming Exams</h3>
+              </div>
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-xs gap-1 shrink-0"
-                style={{ color: "#f97316" }}
+                className="text-xs font-semibold gap-1 shrink-0 text-[#f97316] hover:bg-orange-50 hover:text-[#ea580c] rounded-full"
                 onClick={() => router.push("/dashboard/exams")}
               >
-                View All <ChevronRight className="h-3.5 w-3.5" />
+                View All <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </div>
-            <div className="divide-y divide-border/40">
+            <div className="divide-y divide-slate-100">
               {upcomingExams.length === 0 ? (
-                <div className="px-4 sm:px-6 py-10 text-center text-sm text-muted-foreground">
-                  No upcoming exams. Relax!
+                <div className="px-4 sm:px-6 py-10 flex flex-col items-center justify-center text-center gap-2.5">
+                  <div className="h-14 w-14 rounded-2xl bg-slate-100 text-slate-300 flex items-center justify-center">
+                    <CalendarDays className="h-8 w-8" />
+                  </div>
+                  <p className="text-sm text-slate-500">No upcoming exams. Relax!</p>
                 </div>
               ) : (
                 upcomingExams.map((exam: any) => (
                   <div
                     key={exam.id}
-                    className="grid grid-cols-12 gap-3 px-4 sm:px-6 py-4 items-center hover:bg-secondary/40 transition-smooth group cursor-pointer"
+                    className="grid grid-cols-12 gap-3 px-4 sm:px-6 py-4 items-center hover:bg-slate-50/80 transition-smooth group cursor-pointer"
                     onClick={() => router.push("/dashboard/exams")}
                   >
                     <div className="col-span-6 flex items-center gap-3">
-                      <div
-                        className="h-9 w-9 rounded-full flex items-center justify-center shrink-0"
-                        style={{ background: "#f9731620" }}
-                      >
-                        <FileText className="h-4 w-4" style={{ color: "#f97316" }} />
+                      <div className="h-9 w-9 rounded-full bg-orange-50 text-[#f97316] flex items-center justify-center shrink-0">
+                        <FileText className="h-4 w-4" />
                       </div>
-                      <div className="font-medium text-sm text-foreground truncate">{exam.title}</div>
+                      <div className="font-medium text-sm text-slate-900 truncate">{exam.title}</div>
                     </div>
                     <div className="col-span-3">
                       <Badge variant="secondary" className="text-[10px] capitalize">
                         {exam.description || "Exam"}
                       </Badge>
                     </div>
-                    <div className="col-span-3 text-sm text-muted-foreground text-right">
+                    <div className="col-span-3 text-sm text-slate-500 text-right">
                       {exam.starts_at ? format(new Date(exam.starts_at), "MMM d") : "—"}
                     </div>
                   </div>
@@ -255,50 +266,64 @@ const StudentDashboard = () => {
           </Card>
 
           {/* Previous Exam Marks */}
-          <Card className="shadow-card border-border/60">
-            <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-border/60">
-              <div>
-                <h3 className="font-display font-bold text-lg text-foreground">Previous Exam Marks</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">Your recent assessment results</p>
+          <Card className="rounded-3xl bg-white shadow-xs border border-slate-200/80 overflow-hidden">
+            <div className="flex items-center justify-between px-5 sm:px-6 pt-5 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-full bg-orange-50 text-[#f97316] flex items-center justify-center shrink-0">
+                  <Star className="h-4.5 w-4.5 fill-[#f97316]" />
+                </div>
+                <div>
+                  <h3 className="font-display font-bold text-base text-slate-900 leading-tight">Previous Exam Marks</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">Your recent assessment results</p>
+                </div>
               </div>
-              <Star className="h-5 w-5" style={{ color: "#f97316" }} />
+              <button
+                type="button"
+                onClick={() => router.push("/dashboard/results")}
+                className="h-8 w-8 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-slate-500 transition-colors"
+                title="View All Results"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
             </div>
             {recentMarks.length === 0 ? (
-              <div className="px-6 py-10 text-center text-sm text-muted-foreground">
-                No results yet. Your marks will appear here after exams.
+              <div className="px-5 sm:px-6 pb-5">
+                <div className="rounded-2xl bg-slate-50/90 border border-slate-100 px-5 py-6 flex items-center justify-center gap-3 text-center">
+                  <BarChart3 className="h-5 w-5 text-slate-300 shrink-0" />
+                  <p className="text-sm text-slate-500">
+                    No results yet. Your marks will appear here after exams.
+                  </p>
+                </div>
               </div>
             ) : (
               <>
                 {/* Table header */}
-                <div className="grid grid-cols-12 gap-2 px-6 py-3 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground border-b border-border/40">
+                <div className="grid grid-cols-12 gap-2 px-6 py-3 text-[10px] font-semibold uppercase tracking-wide text-slate-400 border-t border-b border-slate-100">
                   <div className="col-span-4">Subject</div>
                   <div className="col-span-3">Type</div>
                   <div className="col-span-2 text-center">Score</div>
                   <div className="col-span-3 text-right">Grade</div>
                 </div>
-                <div className="divide-y divide-border/30">
+                <div className="divide-y divide-slate-100">
                   {recentMarks.map((r: ResultObj, i) => {
                     const pct = Math.round((r.score / (r.maxScore || 100)) * 100);
                     const gradeColor = pct >= 80 ? "#10b981" : pct >= 60 ? "#f59e0b" : "#ef4444";
                     return (
-                      <div key={r.id || i} className="grid grid-cols-12 gap-2 px-6 py-3.5 items-center hover:bg-secondary/30 transition-smooth">
+                      <div key={r.id || i} className="grid grid-cols-12 gap-2 px-6 py-3.5 items-center hover:bg-slate-50/70 transition-smooth">
                         <div className="col-span-4">
                           <div className="flex items-center gap-2">
-                            <div
-                              className="h-8 w-8 rounded-lg flex items-center justify-center shrink-0"
-                              style={{ background: "#f9731615" }}
-                            >
-                              <BookOpen className="h-3.5 w-3.5" style={{ color: "#f97316" }} />
+                            <div className="h-8 w-8 rounded-lg bg-orange-50 text-[#f97316] flex items-center justify-center shrink-0">
+                              <BookOpen className="h-3.5 w-3.5" />
                             </div>
-                            <span className="text-sm font-medium text-foreground truncate">{r.subject}</span>
+                            <span className="text-sm font-medium text-slate-900 truncate">{r.subject}</span>
                           </div>
                         </div>
                         <div className="col-span-3">
-                          <span className="text-xs text-muted-foreground capitalize">{r.examType || "—"}</span>
+                          <span className="text-xs text-slate-500 capitalize">{r.examType || "—"}</span>
                         </div>
                         <div className="col-span-2 text-center">
-                          <span className="font-bold text-sm" style={{ color: "#f97316" }}>{r.score}</span>
-                          <span className="text-xs text-muted-foreground">/{r.maxScore || 100}</span>
+                          <span className="font-bold text-sm text-[#f97316]">{r.score}</span>
+                          <span className="text-xs text-slate-400">/{r.maxScore || 100}</span>
                         </div>
                         <div className="col-span-3 text-right">
                           <span
@@ -317,9 +342,9 @@ const StudentDashboard = () => {
                   <div className="h-24 mt-2">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart
-                        data={[...myResults].reverse().map(r => ({
+                        data={[...myResults].reverse().map((r) => ({
                           name: r.subject || "Exam",
-                          pct: Math.round((r.score / (r.maxScore || 100)) * 100)
+                          pct: Math.round((r.score / (r.maxScore || 100)) * 100),
                         }))}
                         margin={{ top: 5, right: 5, left: -25, bottom: 0 }}
                       >
@@ -350,49 +375,42 @@ const StudentDashboard = () => {
           </Card>
 
           {/* Timetable Widget */}
-          <Card className="shadow-card border-border/60">
-            <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-border/60">
-              <div>
-                <h3 className="font-display font-bold text-lg text-foreground">My Timetable</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">Your weekly class schedule</p>
+          {myTimetable.length > 0 && (
+            <Card className="rounded-3xl bg-white shadow-xs border border-slate-200/80 overflow-hidden">
+              <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-slate-100">
+                <div>
+                  <h3 className="font-display font-bold text-base text-slate-900">My Timetable</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">Your weekly class schedule</p>
+                </div>
+                <CalendarDays className="h-5 w-5 text-[#f97316]" />
               </div>
-              <CalendarDays className="h-5 w-5" style={{ color: "#f97316" }} />
-            </div>
-            {myTimetable.length === 0 ? (
-              <div className="px-6 py-10 text-center text-sm text-muted-foreground">
-                No timetable entries yet.
-              </div>
-            ) : (
-              <div className="divide-y divide-border/30">
+              <div className="divide-y divide-slate-100">
                 {myTimetable.map((t: TimetableObj) => (
-                  <div key={t._id || t.id} className="flex items-center gap-4 px-6 py-3.5 hover:bg-secondary/30 transition-smooth">
+                  <div key={t._id || t.id} className="flex items-center gap-4 px-6 py-3.5 hover:bg-slate-50/70 transition-smooth">
                     <div className="w-20 shrink-0">
-                      <span
-                        className="inline-block px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wide text-white"
-                        style={{ background: "#f97316" }}
-                      >
+                      <span className="inline-block px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wide text-white bg-[#f97316]">
                         {t.day?.slice(0, 3)}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground w-20 shrink-0">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-500 w-20 shrink-0">
                       <Clock className="h-3 w-3" /> {t.time}
                     </div>
-                    <div className="flex-1 font-medium text-sm text-foreground">{t.subject}</div>
-                    <div className="text-xs text-muted-foreground hidden sm:block">{t.teacher}</div>
+                    <div className="flex-1 font-medium text-sm text-slate-900">{t.subject}</div>
+                    <div className="text-xs text-slate-500 hidden sm:block">{t.teacher}</div>
                   </div>
                 ))}
               </div>
-            )}
-          </Card>
+            </Card>
+          )}
 
         </div>
 
         {/* ── RIGHT COLUMN ── */}
-        <div className="xl:col-span-4 flex flex-col gap-4 sm:gap-6 min-w-0">
+        <div className="xl:col-span-4 flex flex-col gap-5 min-w-0">
 
           {/* Calendar Widget */}
-          <Card className="shadow-card border-border/60 overflow-hidden">
-            <div className="p-2">
+          <Card className="rounded-3xl bg-white shadow-xs border border-slate-200/80 overflow-hidden">
+            <div className="p-3">
               <Calendar
                 mode="single"
                 selected={calDate}
@@ -410,78 +428,122 @@ const StudentDashboard = () => {
                   months: "w-full",
                   month: "w-full",
                   caption: "flex justify-between items-center px-3 py-2 mb-1",
-                  caption_label: "font-bold text-sm text-foreground",
+                  caption_label: "font-bold text-sm text-slate-900",
                   nav: "flex items-center gap-1",
-                  nav_button: "h-7 w-7 rounded-full hover:bg-secondary flex items-center justify-center transition-colors",
+                  nav_button: "h-7 w-7 rounded-full hover:bg-slate-100 flex items-center justify-center transition-colors",
                   nav_button_previous: "",
                   nav_button_next: "",
                   table: "w-full border-collapse",
                   head_row: "flex justify-between mt-1",
-                  head_cell: "w-9 font-semibold text-[10px] uppercase text-center text-muted-foreground",
+                  head_cell: "w-9 font-medium text-[11px] text-center text-slate-400",
                   row: "flex w-full justify-between mt-1",
                   cell: "h-9 w-9 text-center p-0 flex items-center justify-center relative",
                   day: "h-9 w-9 rounded-full hover:bg-[#f97316]/10 hover:text-[#f97316] transition-colors font-medium text-sm flex items-center justify-center",
-                  day_selected: "!bg-[#f97316] !text-white font-bold",
+                  day_selected: "!bg-[#f97316] !text-white font-bold shadow-xs",
                   day_today: "border border-[#f97316] text-[#f97316] font-bold",
-                  day_outside: "text-muted-foreground/30",
+                  day_outside: "text-slate-300",
                   day_disabled: "opacity-25",
                 } as any}
               />
             </div>
 
-            {/* Daily Schedule Preview under Calendar */}
-            <div className="border-t border-border/60 px-4 py-3 bg-muted/20">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-primary" />
-                  {calDate ? format(calDate, "EEE, MMM d") : "Schedule"}
-                </span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-bold">
-                  {selectedDayClasses.length + selectedDayExams.length} {selectedDayClasses.length + selectedDayExams.length === 1 ? "Session" : "Sessions"}
-                </span>
-              </div>
-
-              {selectedDayClasses.length === 0 && selectedDayExams.length === 0 ? (
-                <p className="text-xs text-muted-foreground/75 italic py-1">No sessions scheduled for this day.</p>
-              ) : (
+            {/* Daily Schedule Preview under Calendar (shown when sessions exist) */}
+            {(selectedDayClasses.length > 0 || selectedDayExams.length > 0) && (
+              <div className="border-t border-slate-100 px-4 py-3 bg-slate-50/70">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5 text-[#f97316]" />
+                    {calDate ? format(calDate, "EEE, MMM d") : "Schedule"}
+                  </span>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-orange-50 text-[#f97316] font-bold">
+                    {selectedDayClasses.length + selectedDayExams.length}{" "}
+                    {selectedDayClasses.length + selectedDayExams.length === 1 ? "Session" : "Sessions"}
+                  </span>
+                </div>
                 <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                   {selectedDayExams.map((exam: any) => (
-                    <div key={exam._id || exam.id} className="p-2 rounded-lg bg-rose-50/80 border border-rose-200/70 text-xs">
+                    <div key={exam._id || exam.id} className="p-2 rounded-xl bg-rose-50/80 border border-rose-200/70 text-xs">
                       <div className="font-bold text-rose-800 flex items-center justify-between">
-                        <span>📝 {exam.title}</span>
+                        <span>{exam.title}</span>
                         <span className="text-[10px] text-rose-600 font-semibold">{exam.duration_minutes}m</span>
                       </div>
                       <div className="text-[11px] text-rose-700/80 mt-0.5">{exam.subject} &bull; Scheduled Exam</div>
                     </div>
                   ))}
                   {selectedDayClasses.map((cls: TimetableObj) => (
-                    <div key={cls._id || cls.id} className="p-2 rounded-lg bg-orange-50/70 border border-orange-200/60 text-xs">
-                      <div className="font-bold text-stone-800 flex items-center justify-between">
+                    <div key={cls._id || cls.id} className="p-2 rounded-xl bg-orange-50/70 border border-orange-200/60 text-xs">
+                      <div className="font-bold text-slate-800 flex items-center justify-between">
                         <span>{cls.subject}</span>
-                        <span className="text-[10px] text-primary font-bold">{cls.time}</span>
+                        <span className="text-[10px] text-[#f97316] font-bold">{cls.time}</span>
                       </div>
-                      <div className="text-[11px] text-stone-600 mt-0.5">{cls.teacher}</div>
+                      <div className="text-[11px] text-slate-600 mt-0.5">{cls.teacher}</div>
                     </div>
                   ))}
                 </div>
-              )}
+              </div>
+            )}
+          </Card>
+
+          {/* Performance Summary */}
+          <Card className="rounded-3xl bg-white p-5 shadow-xs border border-slate-200/80">
+            <div className="flex items-center justify-between mb-5">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="h-4.5 w-4.5 text-[#f97316]" />
+                <h3 className="font-display font-bold text-base text-slate-900">Performance</h3>
+              </div>
+              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-orange-50 text-[#ea580c]">
+                {avgScore !== null ? `${avgScore}% Avg` : "No results"}
+              </span>
             </div>
+
+            <div className="grid grid-cols-3 divide-x divide-slate-100 text-center">
+              <div className="px-2">
+                <div className="text-[11px] text-slate-500">Avg Score</div>
+                <div className="font-display text-lg font-extrabold text-slate-900 mt-1.5">
+                  {avgScore !== null ? `${avgScore}%` : "—"}
+                </div>
+              </div>
+              <div className="px-2">
+                <div className="text-[11px] text-slate-500">Exams Taken</div>
+                <div className="font-display text-lg font-extrabold text-slate-900 mt-1.5">
+                  {myResults.length}
+                </div>
+              </div>
+              <div className="px-2">
+                <div className="text-[11px] text-slate-500">Best Score</div>
+                <div className="font-display text-lg font-extrabold text-emerald-600 mt-1.5">
+                  {bestScore !== null ? `${bestScore}%` : "—"}
+                </div>
+              </div>
+            </div>
+
+            {avgScore !== null && (
+              <div className="mt-4">
+                <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-700 bg-[#f97316]"
+                    style={{ width: `${avgScore}%` }}
+                  />
+                </div>
+                <div className="text-[10px] text-slate-400 mt-1 text-right">{avgScore}% overall</div>
+              </div>
+            )}
           </Card>
 
           {/* Announcements */}
           {announcements && announcements.length > 0 && (
-            <Card className="shadow-card border-border/60">
-              <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-border/60">
-                <h3 className="font-display font-bold text-base text-foreground">Announcements</h3>
-                <Megaphone className="h-4 w-4 text-muted-foreground" />
+            <Card className="rounded-3xl bg-white shadow-xs border border-slate-200/80 overflow-hidden">
+              <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-slate-100">
+                <h3 className="font-display font-bold text-base text-slate-900">Announcements</h3>
+                <Megaphone className="h-4 w-4 text-slate-400" />
               </div>
-              <div className="divide-y divide-border/30">
+              <div className="divide-y divide-slate-100">
                 {announcements.slice(0, 3).map((ann) => (
                   <div key={ann.id} className="px-5 py-3.5">
-                    <div className="font-semibold text-sm text-foreground line-clamp-1">{ann.title}</div>
-                    <div className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{ann.body}</div>
+                    <div className="font-semibold text-sm text-slate-900 line-clamp-1">{ann.title}</div>
+                    <div className="text-xs text-slate-500 mt-0.5 line-clamp-2">{ann.body}</div>
                     {ann.created_at && (
-                      <div className="text-[10px] text-muted-foreground/60 mt-1">
+                      <div className="text-[10px] text-slate-400 mt-1">
                         {format(new Date(ann.created_at), "MMM d, yyyy")}
                       </div>
                     )}
@@ -490,42 +552,6 @@ const StudentDashboard = () => {
               </div>
             </Card>
           )}
-
-          {/* Performance Summary */}
-          <Card className="p-5 shadow-card border-border/60">
-            <h3 className="font-display font-bold text-base text-foreground mb-4">Performance</h3>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Avg Score</span>
-                <span className="font-bold" style={{ color: "#f97316" }}>
-                  {avgScore !== null ? `${avgScore}%` : "No results"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Exams Taken</span>
-                <span className="font-bold text-foreground">{myResults.length}</span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Best Score</span>
-                <span className="font-bold text-green-600">
-                  {myResults.length > 0
-                    ? `${Math.max(...myResults.map(r => Math.round((r.score / (r.maxScore || 100)) * 100)))}%`
-                    : "—"}
-                </span>
-              </div>
-              {avgScore !== null && (
-                <div className="mt-2">
-                  <div className="h-2 bg-secondary rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-700"
-                      style={{ width: `${avgScore}%`, background: "linear-gradient(90deg, #f97316, #f97316)" }}
-                    />
-                  </div>
-                  <div className="text-[10px] text-muted-foreground mt-1 text-right">{avgScore}% overall</div>
-                </div>
-              )}
-            </div>
-          </Card>
 
         </div>
       </div>
