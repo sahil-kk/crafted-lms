@@ -18,6 +18,7 @@ export interface TimetableObj { id?: string; _id?: string; day: string; time: st
 export interface ResultObj { id?: string; _id?: string; studentId: string; subject: string; examType: string; score: number; maxScore: number; grade?: string; trend?: string; date?: string; }
 export interface PaymentObj { id?: string; _id?: string; studentId: string; studentName: string; amount: number; currency?: string; status: "paid" | "pending" | "overdue"; dueDate: string; paidAt?: string; classGrade?: string; batch?: string; description?: string; reminderSentAt?: string; reminderCount?: number; razorpayOrderId?: string; razorpayPaymentId?: string; razorpaySignature?: string; paymentMethod?: string; receiptNumber?: string; created_at?: string; }
 import { apiClient } from "@/lib/apiClient";
+import { uploadFileDirectToR2 } from "@/lib/clientUpload";
 import { useAuth } from "./useAuth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -639,10 +640,35 @@ export const AppDataProvider = ({ children }: { children: ReactNode }) => {
       return res;
     },
     uploadMaterial: async (courseId, chapterId, payload) => {
-      const res = await apiClient<any>(`/courses/${courseId}/chapters/${chapterId}/upload`, {
-        method: "POST",
-        body: payload,
-      });
+      const file = payload.get("file") as File | null;
+      const title = (payload.get("title") as string) || "";
+      const type = (payload.get("type") as string) || "note";
+
+      let res: any;
+      if (file) {
+        const directFileUrl = await uploadFileDirectToR2(file, "materials");
+        if (directFileUrl) {
+          res = await apiClient<any>(`/courses/${courseId}/chapters/${chapterId}/upload`, {
+            method: "POST",
+            body: JSON.stringify({
+              title: title.trim(),
+              type,
+              fileUrl: directFileUrl,
+            }),
+          });
+        } else {
+          res = await apiClient<any>(`/courses/${courseId}/chapters/${chapterId}/upload`, {
+            method: "POST",
+            body: payload,
+          });
+        }
+      } else {
+        res = await apiClient<any>(`/courses/${courseId}/chapters/${chapterId}/upload`, {
+          method: "POST",
+          body: payload,
+        });
+      }
+
       setState((prev) => ({
         ...prev,
         courses: prev.courses.map((c) =>
@@ -764,19 +790,35 @@ export const AppDataProvider = ({ children }: { children: ReactNode }) => {
       try {
         let res: any;
         if (input.file) {
-          const formData = new FormData();
-          formData.append("title", input.title);
-          formData.append("subject", input.description || "General");
-          formData.append("exam_type", input.exam_type || "unit_test");
-          formData.append("duration_minutes", String(input.duration_minutes || 60));
-          if (input.starts_at) formData.append("starts_at", input.starts_at);
-          if (input.studentId) formData.append("studentId", input.studentId);
-          formData.append("pdf", input.file);
-          
-          res = await apiClient<any>("/exams", {
-            method: "POST",
-            body: formData,
-          });
+          const directPdfUrl = await uploadFileDirectToR2(input.file, "exams");
+          if (directPdfUrl) {
+            res = await apiClient<any>("/exams", {
+              method: "POST",
+              body: JSON.stringify({
+                title: input.title,
+                subject: input.description || "General",
+                exam_type: input.exam_type || "unit_test",
+                duration_minutes: input.duration_minutes || 60,
+                starts_at: input.starts_at || null,
+                studentId: input.studentId || null,
+                pdf: directPdfUrl,
+              }),
+            });
+          } else {
+            const formData = new FormData();
+            formData.append("title", input.title);
+            formData.append("subject", input.description || "General");
+            formData.append("exam_type", input.exam_type || "unit_test");
+            formData.append("duration_minutes", String(input.duration_minutes || 60));
+            if (input.starts_at) formData.append("starts_at", input.starts_at);
+            if (input.studentId) formData.append("studentId", input.studentId);
+            formData.append("pdf", input.file);
+
+            res = await apiClient<any>("/exams", {
+              method: "POST",
+              body: formData,
+            });
+          }
         } else {
           res = await apiClient<any>("/exams", {
             method: "POST",

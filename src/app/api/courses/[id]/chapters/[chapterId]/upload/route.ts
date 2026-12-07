@@ -38,17 +38,37 @@ export async function POST(
       return NextResponse.json({ message: "Chapter not found" }, { status: 404 });
     }
 
-    const formData = await req.formData();
-    const file = formData.get("file") as File | null;
-    const title = (formData.get("title") as string) || "";
-    const type = (formData.get("type") as string) || "note"; // "note" | "assignment"
+    const contentType = req.headers.get("content-type") || "";
+    let title = "";
+    let type = "note";
+    let fileUrl = "";
 
-    if (!file || !title.trim()) {
-      return NextResponse.json({ message: "Title and file are required" }, { status: 400 });
+    if (contentType.includes("application/json")) {
+      const body = await req.json();
+      title = typeof body.title === "string" ? body.title : "";
+      type = body.type === "assignment" ? "assignment" : "note";
+      const providedUrl = typeof body.fileUrl === "string" ? body.fileUrl.trim() : "";
+
+      if (!providedUrl || !title.trim()) {
+        return NextResponse.json({ message: "Title and fileUrl are required" }, { status: 400 });
+      }
+      if (!/^https?:\/\/|^data:/i.test(providedUrl)) {
+        return NextResponse.json({ message: "Invalid fileUrl" }, { status: 400 });
+      }
+      fileUrl = providedUrl;
+    } else {
+      const formData = await req.formData();
+      const file = formData.get("file") as File | null;
+      title = (formData.get("title") as string) || "";
+      type = formData.get("type") === "assignment" ? "assignment" : "note";
+
+      if (!file || !title.trim()) {
+        return NextResponse.json({ message: "Title and file are required" }, { status: 400 });
+      }
+
+      // Upload to R2 (or fallback base64) in the 'materials' folder
+      fileUrl = await uploadToR2(file, "materials");
     }
-
-    // Upload to R2 (or fallback base64) in the 'materials' folder
-    const fileUrl = await uploadToR2(file, "materials");
 
     const materialItem = {
       title: title.trim(),

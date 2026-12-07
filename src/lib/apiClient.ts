@@ -65,6 +65,9 @@ export const apiClient = async <T>(endpoint: string, options: FetchOptions = {})
   }
 
   if (!response.ok) {
+    if (response.status === 413) {
+      throw new Error("File is too large for server upload (413 Content Too Large).");
+    }
     let errorData;
     try {
       errorData = await response.json();
