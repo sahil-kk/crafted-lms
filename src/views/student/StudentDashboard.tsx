@@ -421,29 +421,9 @@ const StudentDashboard = () => {
                   hasExams: (date: Date) => hasExamsOnDate(date),
                 }}
                 modifiersClassNames={{
-                  hasClasses: "font-semibold",
-                  hasExams: "text-rose-600 font-bold",
+                  hasClasses: "[&>button]:font-semibold",
+                  hasExams: "[&>button]:text-rose-600 [&>button]:font-bold",
                 }}
-                classNames={{
-                  months: "w-full",
-                  month: "w-full",
-                  caption: "flex justify-between items-center px-3 py-2 mb-1",
-                  caption_label: "font-bold text-sm text-slate-900",
-                  nav: "flex items-center gap-1",
-                  nav_button: "h-7 w-7 rounded-full hover:bg-slate-100 flex items-center justify-center transition-colors",
-                  nav_button_previous: "",
-                  nav_button_next: "",
-                  table: "w-full border-collapse",
-                  head_row: "flex justify-between mt-1",
-                  head_cell: "w-9 font-medium text-[11px] text-center text-slate-400",
-                  row: "flex w-full justify-between mt-1",
-                  cell: "h-9 w-9 text-center p-0 flex items-center justify-center relative",
-                  day: "h-9 w-9 rounded-full hover:bg-[#f97316]/10 hover:text-[#f97316] transition-colors font-medium text-sm flex items-center justify-center",
-                  day_selected: "!bg-[#f97316] !text-white font-bold shadow-xs",
-                  day_today: "border border-[#f97316] text-[#f97316] font-bold",
-                  day_outside: "text-slate-300",
-                  day_disabled: "opacity-25",
-                } as any}
               />
             </div>
 
